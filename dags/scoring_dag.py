@@ -57,7 +57,7 @@ with DAG(
     tags=["mlops", "lab2"],
 ) as dag:
     ingest = stage("ingest", "src.download", retries=3)  # source externe : retries
-    validate = stage("validate", "src.validate_data", memory="512Mi")
+    validate = stage("validate", "src.validate_data")  # Lab 3 : GX ~500 Mo, 1Gi par défaut
     prepare = stage("prepare", "src.prepare")
     train = stage("train", "src.train", xcom=True, memory="2Gi")
     evaluate = stage("evaluate", "src.evaluate", xcom=True)
