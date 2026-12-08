@@ -117,7 +117,12 @@ téléchargements). Les étapes 5 à 9 et la mission se terminent en autonomie, 
 > [!WARNING]
 > **Ressources requises**
 > Knative, Kourier, cert-manager et KServe ajoutent ≈ 1,5 Go de RAM au cluster, sans compter
-> les pods du modèle. La VM doit avoir 12 Go (`VM_MEMORY=12288`, comme depuis le Lab 2), et
+> les pods du modèle. Sur un PC de 16 Go, passez la VM à **10 Go** pour ce lab : avec 12 Go,
+> Windows n'a plus assez de mémoire au moment des builds et VirtualBox plante (« Guru
+> Meditation », `VERR_NO_PAGE_MEMORY`). PowerShell, dossier `infra\vagrant` :
+> `setx VM_MEMORY 10240; $env:VM_MEMORY=10240; vagrant reload`, et fermez les applications
+> Windows inutiles (navigateur, Teams) pendant le lab. Avec Kubeflow en pause et Airflow arrêté, 10 Go
+> doivent suffire. Et
 > VirtualBox doit tourner en mode rapide (pas de « fall back to NEM » dans `VBox.log`, voir le
 > dépannage du Lab 0). Ne recréez **pas** le cluster pour lui donner plus de ressources :
 > SeaweedFS et MLflow y vivent depuis le Lab 0. Libérez plutôt la RAM des labs précédents : Airflow (Lab 2) s'arrête avec `(cd infra/airflow && docker compose down)`
@@ -1495,7 +1500,8 @@ solution (ressources, démarrage à froid) discuté (0,5).
 | ISVC `READY=False` au bout de 5 min, pod en `ImagePullBackOff` | Image absente du registry ou nom erroné. | `curl localhost:5001/v2/scoring-api/tags/list` ; `kubectl describe pod -n scoring <pod>`. Pas de `kind load` : le registry est branché au cluster. |
 | ISVC `READY=False`, révision `RevisionMissing` ou « failed to resolve image to digest » | Knative essaie de résoudre le tag `localhost:5001/…`. | Relancer `make kserve` (ajoute `localhost:5001` à `registries-skipping-tag-resolving`), puis supprimer et réappliquer l'ISVC. |
 | Pod en `CrashLoopBackOff` | L'API ne démarre pas (modèle ou `dataset.yaml` absent de l'image). | `kubectl logs -n scoring <pod> -c kserve-container` ; reconstruire l'image (Lab 4). |
-| Pods KServe ou Knative `OOMKilled` ou `Pending` | Mémoire de la VM insuffisante. | `free -g` ; VM à 12 Go (`VM_MEMORY=12288`) ; arrêter Airflow, mettre KFP en pause (encadré « Ressources requises »). |
+| La session SSH se coupe (`Connection to 127.0.0.1 closed by remote host`) ; `vagrant status` affiche `gurumeditation` | Windows n'a plus de mémoire libre : VirtualBox plante (`VERR_NO_PAGE_MEMORY` dans `VBox.log`). | `& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" controlvm mlops-vm poweroff` ; `setx VM_MEMORY 10240; $env:VM_MEMORY=10240` ; fermer les applications Windows ; `vagrant up`, puis `docker start mlops-lab-control-plane mlops-lab-worker mlops-lab-worker2 kind-registry` dans la VM. |
+| Pods KServe ou Knative `OOMKilled` ou `Pending` | Mémoire de la VM insuffisante. | `free -g` ; VM à 10 Go (`VM_MEMORY=10240`, PC de 16 Go) ; arrêter Airflow, mettre KFP en pause (encadré « Ressources requises »). |
 | `make kserve` s'arrête sur `admission webhook "llminferenceserviceconfig…" denied the request … TrustRemoteCode` | Défaut de KServe v0.21.0 : un modèle de configuration pour les LLM (`kserve-config-sglang-template`) est refusé par son propre webhook. | Mettre à jour le cours (`git fetch upstream && git checkout upstream/main -- infra`) puis relancer `make kserve` : le script ignore ce modèle, inutile ici. |
 | `make kserve` très long, pods `Pending` ou nœuds `NotReady` | VM en mode lent (Hyper-V actif). | `Select-String … "fall back to NEM"` sous Windows (dépannage du Lab 0). |
 | `curl localhost:30080` : `Connection refused` | Service `kourier` pas en NodePort 30080, ou cluster créé sans le mapping. | `kubectl get svc kourier -n kourier-system` ; `docker port mlops-lab-control-plane` ; relancer `make kserve`. |
