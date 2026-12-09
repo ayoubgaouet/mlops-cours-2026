@@ -34,11 +34,21 @@ REFERENCE_CSV = Path("data/processed/train.csv")  # données d'entraînement (sr
 REPORT_JSON = Path("reports/validation.json")
 REPORT_HTML = Path("reports/validation.html")
 MOSTLY = 0.99  # tolérance des contrôles de valeurs : jusqu'à 1 % hors domaine
+SCALE_RATIO = 2.0  # échelle : la médiane reste entre 1/2 et 2 fois celle de l'entraînement
 NUMERIC_TYPES = ["int64", "int32", "float64", "float32", "Int64", "Float64"]
 TEXT_TYPES = ["object", "str", "string", "category"]
 
 
 # --------------------------------------------------------------- construire la suite
+def median_bounds(median: float, span: float) -> tuple[float, float]:
+    """Intervalle admis pour la médiane : de 1/SCALE_RATIO à SCALE_RATIO fois celle de référence."""
+    if median > 0:
+        return median / SCALE_RATIO, median * SCALE_RATIO
+    if median < 0:
+        return median * SCALE_RATIO, median / SCALE_RATIO
+    return -span / 4, span / 4  # médiane nulle : une fraction de l'étendue observée
+
+
 def build_expectations(cfg: DatasetConfig, ref: pd.DataFrame) -> list:
     """Le contrat de données, déduit de dataset.yaml et des données de référence."""
     E = gx.expectations
@@ -71,6 +81,22 @@ def build_expectations(cfg: DatasetConfig, ref: pd.DataFrame) -> list:
                 min_value=0.0 if lo >= 0 else lo - span,
                 max_value=hi + span,
                 mostly=MOSTLY,
+            )
+        )
+
+    # 3 bis. Échelle (mission du Lab 3) : les bornes ci-dessus sont larges et leur plancher est 0 :
+    #    un montant exprimé en milliers d'euros au lieu d'euros (÷ 1000) y passe. La médiane,
+    #    robuste aux valeurs extrêmes, refuse tout changement d'unité d'un facteur supérieur à 2,
+    #    sans bloquer le drift ordinaire (x 1,4 ; décalage d'âge), du ressort de detect_drift.
+    for col in numeric:
+        lo, hi = float(ref[col].min()), float(ref[col].max())
+        low, high = median_bounds(float(ref[col].median()), hi - lo)
+        add(
+            E.ExpectColumnMedianToBeBetween(
+                column=col,
+                min_value=low,
+                max_value=high,
+                description=f"Échelle de {col} : médiane entre {low:.4g} et {high:.4g}",
             )
         )
 
