@@ -1,11 +1,11 @@
 {
   "data": {
     "asset": {
-      "id": "a240996b-b267-469a-b1a4-0fd300f58528",
+      "id": "f5bf9686-b9c0-478e-9782-448a66cd345e",
       "name": "dataframe"
     },
     "batch_definition": {
-      "id": "a366d1ab-f9e5-4082-8533-a81c43d6447e",
+      "id": "27098f11-919a-40ca-b1c6-87bea50eadac",
       "name": "full"
     },
     "datasource": {
