@@ -67,7 +67,10 @@ fabriqués pour le tester passent encore (`success: true`), ce qui est prouvé, 
   médiane, est inchangée ; seul un test de cohérence entre colonnes le verrait.
 
 D'autres limites : le facteur 2 est choisi à la main (un jeu d'entraînement très asymétrique
-demanderait un autre seuil) ; la règle est peu précise pour une colonne dont la médiane est
-nulle (repli sur une fraction de l'étendue observée, au lieu d'un rapport) ; et les
+demanderait un autre seuil) ; pour une colonne dont la médiane d'entraînement est **nulle**,
+la règle ne détecte pas une réduction d'échelle : une médiane nulle le reste quel que soit le
+facteur (le repli sur une fraction de l'étendue ne protège que d'une dérive de la médiane).
+Aucune colonne numérique de german-credit n'est dans ce cas ; sur un autre jeu, il faudrait une
+statistique d'échelle non nulle (écart interquartile ou MAD), comme le suggère la revue automatique ; et les
 images du pipeline (1.2.0) ont été construites **avant** ce changement : la règle ne s'applique
 dans KFP qu'après une reconstruction avec un nouveau tag, que je n'ai pas faite ici.
