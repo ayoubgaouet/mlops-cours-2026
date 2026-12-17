@@ -36,7 +36,7 @@ Ce qui n'a pas marché :
 Commandes (la référence puis le réglage retenu) :
 
 ```bash
-kubectl apply -f serving/scoring-isvc-canary.yaml      # sans canaryTrafficPercent : référence
+sed '/canaryTrafficPercent/d' serving/scoring-isvc-canary.yaml | kubectl apply -f -  # référence : v2 à 100 %, sans la ligne canaryTrafficPercent
 kubectl apply -f serving/scoring-isvc-v2-tuned.yaml    # scaleTarget: 1000
 ISVC_HOST=scoring-model-predictor.scoring.example.com uv run locust -f serving/locustfile.py \
   --host http://localhost:30080 --users 1000 --spawn-rate 100 --run-time 3m --headless \
