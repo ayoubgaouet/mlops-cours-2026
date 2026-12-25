@@ -72,3 +72,20 @@ def test_modele_versionne_conforme_au_contrat(contract):
     session = ort.InferenceSession(str(folder / "model.onnx"), providers=["CPUExecutionProvider"])
     assert sorted(i.name for i in session.get_inputs()) == sorted(contract.features)
     assert "probabilities" in [o.name for o in session.get_outputs()]
+
+
+def test_seuil_versionne_coherent_avec_le_cout_metier(contract):
+    """Le seuil livré ne doit pas être plus laxiste qu'un classifieur neutre (0,5).
+
+    dataset.yaml dit qu'un faux négatif coûte plus cher qu'un faux positif : un seuil au-dessus
+    de 0,5 laisserait passer des mauvais payeurs que le coût métier demande de refuser. Un seuil
+    à 0,9 respecte pourtant « 0 < seuil < 1 » et fait démarrer l'image : c'est la régression de
+    la mission 6 (le modèle versionné est livré tel quel, sans réentraînement ni gate).
+    """
+    meta = json.loads((ROOT / "packaging" / "model" / "metadata.json").read_text())
+    if contract.cost_false_negative >= contract.cost_false_positive:
+        assert meta["threshold"] <= 0.5, (
+            f"seuil {meta['threshold']} > 0,5 alors qu'un faux négatif coûte "
+            f"{contract.cost_false_negative} contre {contract.cost_false_positive} "
+            "pour un faux positif : le modèle laisserait passer les mauvais payeurs"
+        )
